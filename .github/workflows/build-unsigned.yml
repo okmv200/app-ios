@@ -9,7 +9,7 @@ env:
 
 jobs:
   build-ipa:
-    runs-on: macos-15
+    runs-on: macos-latest
     steps:
       - name: 缓存整套SDK
         id: cache-sdk
