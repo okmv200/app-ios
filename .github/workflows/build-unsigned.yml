@@ -1,0 +1,59 @@
+name: uni-app HBuilder-Hello
+on:
+  workflow_dispatch:
+
+env:
+  ZIP_URL: "https://github.com/okmv200/app-ios/releases/download/v1.0.0/ios-full.zip"
+  CACHE_KEY: "dcloud-ios-sdk-v1"
+  SCHEME: "HBuilder-Hello"
+
+jobs:
+  build-ipa:
+    runs-on: macos-14
+    steps:
+      - name: 缓存整套SDK
+        id: cache-sdk
+        uses: actions/cache@v4
+        with:
+          path: ./ios-sdk-root
+          key: ${{ env.CACHE_KEY }}
+
+      - name: 下载解压（缓存没命中才跑）
+        if: steps.cache-sdk.outputs.cache-hit != 'true'
+        run: |
+          curl -L ${{ env.ZIP_URL }} -o ios-full.zip
+          mkdir -p ./ios-sdk-root
+          unzip -q ios-full.zip -d ./ios-sdk-root
+
+      - name: 进入 HBuilder-Hello
+        working-directory: ./ios-sdk-root/HBuilder-Hello
+        run: ls
+
+      - name: pod install
+        working-directory: ./ios-sdk-root/HBuilder-Hello
+        run: pod install --repo-update
+
+      - name: 无签名 archive
+        working-directory: ./ios-sdk-root/HBuilder-Hello
+        run: |
+          xcodebuild archive \
+            -workspace "HBuilder-Hello.xcworkspace" \
+            -scheme ${{ env.SCHEME }} \
+            -archivePath ./build/HBuilder-Hello.xcarchive \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: 导出 IPA
+        working-directory: ./ios-sdk-root/HBuilder-Hello
+        run: |
+          xcodebuild -exportArchive \
+            -archivePath ./build/HBuilder-Hello.xcarchive \
+            -exportOptionsPlist ./exportOptions.plist \
+            -exportPath ./output
+
+      - name: 上传 IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipa-result
+          path: ./ios-sdk-root/HBuilder-Hello/output/*.ipa
