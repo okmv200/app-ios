@@ -9,7 +9,7 @@ env:
 
 jobs:
   build-ipa:
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - name: 缓存整套SDK
         id: cache-sdk
@@ -21,13 +21,13 @@ jobs:
       - name: 下载解压（缓存没命中才跑）
         if: steps.cache-sdk.outputs.cache-hit != 'true'
         run: |
-          curl -L ${{ env.ZIP_URL }} -o ios-full.zip
+          curl -L -f ${{ env.ZIP_URL }} -o ios-full.zip
           mkdir -p ./ios-sdk-root
           unzip -q ios-full.zip -d ./ios-sdk-root
 
-      - name: 进入 HBuilder-Hello
+      - name: 进入 HBuilder-Hello 列出文件
         working-directory: ./ios-sdk-root/HBuilder-Hello
-        run: ls
+        run: ls -la
 
       - name: pod install
         working-directory: ./ios-sdk-root/HBuilder-Hello
